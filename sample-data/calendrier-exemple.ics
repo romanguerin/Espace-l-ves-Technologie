@@ -1,0 +1,32 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Espace Eleves Technologie//FR
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Technologie 5A
+BEGIN:VEVENT
+UID:techno-scratch-2026@college.fr
+DTSTAMP:20260115T080000Z
+DTSTART:20260210T160000Z
+DTEND:20260210T170000Z
+SUMMARY:Rendu – Exercices Scratch
+DESCRIPTION:Exporter votre projet Scratch (.sb3) et le déposer sur l'espace élèves.
+LOCATION:Salle Technologie
+END:VEVENT
+BEGIN:VEVENT
+UID:techno-fiche-2026@college.fr
+DTSTAMP:20260115T080000Z
+DTSTART:20260220T235900Z
+DTEND:20260220T235900Z
+SUMMARY:Rendu – Fiche technique
+DESCRIPTION:Document PDF d'une page maximum décrivant votre objet 3D.
+END:VEVENT
+BEGIN:VEVENT
+UID:techno-tinkercad-2026@college.fr
+DTSTAMP:20260115T080000Z
+DTSTART:20260305T160000Z
+DTEND:20260305T170000Z
+SUMMARY:Rendu – Modèle Tinkercad
+DESCRIPTION:Exporter le fichier .obj ou capture d'écran du modèle 3D.
+END:VEVENT
+END:VCALENDAR
