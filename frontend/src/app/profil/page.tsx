@@ -1,16 +1,19 @@
-import StudentGuard from "@/components/StudentGuard";
-import ProfileTabs from "@/components/ProfileTabs";
-import ProfileHeader from "@/components/ProfileHeader";
+"use client";
 
-export default function ProfilPage() {
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useStudentView } from "@/context/StudentViewContext";
+
+export default function ProfilRedirect() {
+  const router = useRouter();
+  const { setView } = useStudentView();
+
+  useEffect(() => {
+    setView("profil");
+    router.replace("/");
+  }, [router, setView]);
+
   return (
-    <StudentGuard>
-      <div className="mx-auto max-w-3xl px-4 py-8">
-        <ProfileHeader />
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <ProfileTabs />
-        </div>
-      </div>
-    </StudentGuard>
+    <p className="p-8 text-center text-slate-500">Redirection en cours…</p>
   );
 }

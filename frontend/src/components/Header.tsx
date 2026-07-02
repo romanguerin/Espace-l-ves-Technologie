@@ -2,16 +2,29 @@
 
 import Link from "next/link";
 import { useStudentSession } from "@/context/StudentSessionContext";
+import { useStudentView, type StudentView } from "@/context/StudentViewContext";
 import { isDemoMode } from "@/lib/firebase";
+
+const NAV_ITEMS: { id: StudentView; label: string; requiresSession: boolean }[] =
+  [
+    { id: "accueil", label: "Accueil", requiresSession: false },
+    { id: "soumettre", label: "Soumettre", requiresSession: true },
+    { id: "profil", label: "Mon profil", requiresSession: true },
+  ];
 
 export default function Header() {
   const { session, logout } = useStudentSession();
+  const { view, setView } = useStudentView();
   const demo = isDemoMode();
 
   return (
     <header className="border-b border-slate-200 bg-white shadow-sm">
       <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
-        <Link href="/" className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => setView("accueil")}
+          className="flex items-center gap-3 text-left"
+        >
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-tech-600 text-lg font-bold text-white">
             T
           </div>
@@ -21,7 +34,7 @@ export default function Header() {
             </p>
             <p className="text-xs text-slate-500">Technologie</p>
           </div>
-        </Link>
+        </button>
 
         <nav className="flex items-center gap-2 sm:gap-4">
           {demo && (
@@ -31,19 +44,22 @@ export default function Header() {
           )}
           {session ? (
             <>
-              <Link
-                href="/profil"
-                className="text-sm text-slate-600 hover:text-tech-600"
-              >
-                Mon profil
-              </Link>
-              <Link
-                href="/soumettre"
-                className="rounded-lg bg-tech-600 px-3 py-2 text-sm font-medium text-white hover:bg-tech-700 sm:px-4"
-              >
-                Soumettre un travail
-              </Link>
+              {NAV_ITEMS.filter((item) => item.requiresSession).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setView(item.id)}
+                  className={`text-sm ${
+                    view === item.id
+                      ? "font-semibold text-tech-600"
+                      : "text-slate-600 hover:text-tech-600"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
               <button
+                type="button"
                 onClick={logout}
                 className="text-sm text-slate-500 hover:text-slate-700"
               >
@@ -58,6 +74,12 @@ export default function Header() {
               Connexion
             </Link>
           )}
+          <Link
+            href="/admin"
+            className="hidden text-xs text-slate-400 hover:text-slate-600 sm:inline"
+          >
+            Espace prof
+          </Link>
         </nav>
       </div>
     </header>

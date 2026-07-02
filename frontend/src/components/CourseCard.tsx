@@ -45,14 +45,18 @@ export default function CourseCard({ course, visible }: CourseCardProps) {
         <ul className="mt-4 space-y-1 border-t border-slate-100 pt-3">
           {course.resources.map((resource) => (
             <li key={resource.id}>
-              <a
-                href={resource.url}
-                className="text-sm text-tech-600 hover:underline"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                📎 {resource.title}
-              </a>
+              {resource.url && resource.url !== "#" ? (
+                <a
+                  href={resource.url}
+                  className="text-sm text-tech-600 hover:underline"
+                >
+                  📎 {resource.title}
+                </a>
+              ) : (
+                <span className="text-sm text-slate-600">
+                  📎 {resource.title}
+                </span>
+              )}
             </li>
           ))}
         </ul>

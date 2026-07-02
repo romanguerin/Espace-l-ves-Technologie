@@ -105,7 +105,9 @@ export default function AdminPage() {
     setError("");
     try {
       const id = await createClass(classCode, className, schoolYear);
-      setMessage(`Classe créée (ID : ${id}). Code : ${classCode.toUpperCase()}`);
+      setMessage(
+        `Classe créée (identifiant : ${id}). Code : ${classCode.toUpperCase()}`,
+      );
       setSelectedClassId(id);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erreur lors de la création.");
@@ -161,10 +163,13 @@ export default function AdminPage() {
       }
     }
 
-    zip.file("manifest.csv", "eleve;titre;fichier;date\n" + manifest.join("\n"));
+    zip.file(
+      "recapitulatif.csv",
+      "eleves;titre;fichier;date\n" + manifest.join("\n"),
+    );
     const content = await zip.generateAsync({ type: "blob" });
     saveAs(content, `travaux-${selectedClassId}-${Date.now()}.zip`);
-    setMessage("Archive ZIP générée.");
+    setMessage("Archive compressée générée.");
   };
 
   if (!isAuthenticated) {
@@ -172,43 +177,57 @@ export default function AdminPage() {
       <div className="mx-auto max-w-md px-4 py-12">
         <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
           <h1 className="text-2xl font-bold text-slate-900">
-            Espace administrateur
+            Espace professeur
           </h1>
           <p className="mt-2 text-sm text-slate-600">
             Connexion réservée au professeur.
           </p>
 
           {demo ? (
-            <form onSubmit={handleDemoLogin} className="mt-6 space-y-4">
-              <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">
-                  Code administrateur (démo)
-                </label>
-                <input
-                  type="password"
-                  value={adminKey}
-                  onChange={(e) => setAdminKey(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  placeholder="admin-demo"
-                />
-              </div>
-              {error && (
-                <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
-                  {error}
+            <>
+              <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                <p className="font-semibold">Mode démo actif</p>
+                <p className="mt-2">
+                  Utilisez le code professeur suivant pour vous connecter :
                 </p>
-              )}
-              <button
-                type="submit"
-                className="w-full rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-900"
-              >
-                Connexion démo
-              </button>
-            </form>
+                <p className="mt-2 font-mono text-base font-bold">
+                  admin-demo
+                </p>
+                <p className="mt-2 text-xs text-amber-800">
+                  Code classe élève : TECHNO-5A-2026
+                </p>
+              </div>
+              <form onSubmit={handleDemoLogin} className="mt-6 space-y-4">
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-slate-700">
+                    Code professeur
+                  </label>
+                  <input
+                    type="password"
+                    value={adminKey}
+                    onChange={(e) => setAdminKey(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    placeholder="admin-demo"
+                  />
+                </div>
+                {error && (
+                  <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                    {error}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  className="w-full rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-900"
+                >
+                  Se connecter
+                </button>
+              </form>
+            </>
           ) : (
             <form onSubmit={handleFirebaseLogin} className="mt-6 space-y-4">
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700">
-                  Email
+                  Adresse e-mail
                 </label>
                 <input
                   type="email"
@@ -252,7 +271,9 @@ export default function AdminPage() {
     <div className="mx-auto max-w-4xl px-4 py-8">
       <div className="mb-8 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Administration</h1>
+          <h1 className="text-2xl font-bold text-slate-900">
+            Espace professeur
+          </h1>
           <p className="text-sm text-slate-600">
             Gestion des classes, import et téléchargements
           </p>
@@ -331,10 +352,10 @@ export default function AdminPage() {
 
         <section className="rounded-xl border border-slate-200 bg-white p-6 lg:col-span-2">
           <h2 className="font-semibold text-slate-900">
-            Synchroniser le calendrier iCal
+            Synchroniser le calendrier
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            Collez l&apos;URL secrète iCal de Google Calendar ou Outlook.
+            Collez l&apos;URL secrète de votre Google Agenda ou Outlook.
           </p>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row">
             <input
@@ -361,7 +382,7 @@ export default function AdminPage() {
               onClick={handleDownloadZip}
               className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
-              Télécharger tout (ZIP)
+              Télécharger tout (archive)
             </button>
           </div>
           <div className="mt-4 max-h-64 overflow-y-auto">
@@ -379,7 +400,9 @@ export default function AdminPage() {
                 <tbody>
                   {submissions.map((s) => (
                     <tr key={s.id} className="border-b border-slate-100">
-                      <td className="py-2 pr-4">{s.studentName}</td>
+                      <td className="py-2 pr-4">
+                        {s.studentNames || s.studentName}
+                      </td>
                       <td className="py-2 pr-4">{s.assignmentTitle}</td>
                       <td className="py-2">
                         {new Date(s.submittedAt).toLocaleDateString("fr-FR")}

@@ -76,10 +76,17 @@ function mapDeadline(id: string, data: DocumentData): Deadline {
 }
 
 function mapSubmission(id: string, data: DocumentData): Submission {
+  const studentIds: string[] =
+    data.studentIds ?? (data.studentId ? [data.studentId] : []);
+  const studentNames: string =
+    data.studentNames ?? data.studentName ?? "";
+
   return {
     id,
     studentId: data.studentId,
     studentName: data.studentName,
+    studentIds,
+    studentNames,
     classId: data.classId,
     courseId: data.courseId,
     deadlineId: data.deadlineId,
@@ -205,7 +212,9 @@ export async function getSubmissionsByStudent(
   studentId: string,
 ): Promise<Submission[]> {
   if (isDemoMode()) {
-    return DEMO_SUBMISSIONS.filter((s) => s.studentId === studentId);
+    return DEMO_SUBMISSIONS.filter(
+      (s) => s.studentIds.includes(studentId) || s.studentId === studentId,
+    );
   }
 
   const db = getFirebaseDb();
@@ -213,7 +222,7 @@ export async function getSubmissionsByStudent(
 
   const q = query(
     collection(db, "submissions"),
-    where("studentId", "==", studentId),
+    where("studentIds", "array-contains", studentId),
     orderBy("submittedAt", "desc"),
   );
   const snapshot = await getDocs(q);
@@ -245,13 +254,35 @@ export interface SubmitAssignmentInput {
   deadlineId?: string;
   courseId?: string;
   file: File;
+  additionalStudentIds?: string[];
 }
 
 export async function submitAssignment(
   input: SubmitAssignmentInput,
 ): Promise<Submission> {
-  const { session, assignmentTitle, deadlineId, courseId, file } = input;
+  const {
+    session,
+    assignmentTitle,
+    deadlineId,
+    courseId,
+    file,
+    additionalStudentIds = [],
+  } = input;
   const submittedAt = new Date().toISOString();
+
+  const classStudents = await getStudentsByClass(session.classId);
+  const extraIds = additionalStudentIds.filter(
+    (id) => id && id !== session.studentId,
+  );
+  const studentIds = [session.studentId, ...extraIds];
+  const studentNames = studentIds
+    .map((id) => {
+      if (id === session.studentId) return session.studentName;
+      const student = classStudents.find((s) => s.id === id);
+      return student ? `${student.firstName} ${student.lastName}` : null;
+    })
+    .filter(Boolean)
+    .join(", ");
 
   let deadline: Deadline | undefined;
   if (deadlineId) {
@@ -268,6 +299,8 @@ export async function submitAssignment(
       id: `demo-${Date.now()}`,
       studentId: session.studentId,
       studentName: session.studentName,
+      studentIds,
+      studentNames,
       classId: session.classId,
       courseId,
       deadlineId,
@@ -297,6 +330,8 @@ export async function submitAssignment(
   const docRef = await addDoc(collection(db, "submissions"), {
     studentId: session.studentId,
     studentName: session.studentName,
+    studentIds,
+    studentNames,
     classId: session.classId,
     courseId: courseId || null,
     deadlineId: deadlineId || null,
@@ -312,6 +347,8 @@ export async function submitAssignment(
   return mapSubmission(docRef.id, {
     studentId: session.studentId,
     studentName: session.studentName,
+    studentIds,
+    studentNames,
     classId: session.classId,
     courseId,
     deadlineId,

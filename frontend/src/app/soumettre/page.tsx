@@ -1,20 +1,19 @@
-import StudentGuard from "@/components/StudentGuard";
-import SubmissionForm from "@/components/SubmissionForm";
+"use client";
 
-export default function SoumettrePage() {
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useStudentView } from "@/context/StudentViewContext";
+
+export default function SoumettreRedirect() {
+  const router = useRouter();
+  const { setView } = useStudentView();
+
+  useEffect(() => {
+    setView("soumettre");
+    router.replace("/");
+  }, [router, setView]);
+
   return (
-    <StudentGuard>
-      <div className="mx-auto max-w-lg px-4 py-8">
-        <h1 className="mb-2 text-2xl font-bold text-slate-900">
-          Soumettre un travail
-        </h1>
-        <p className="mb-8 text-sm text-slate-600">
-          Sélectionnez votre fichier et envoyez-le à votre professeur.
-        </p>
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <SubmissionForm />
-        </div>
-      </div>
-    </StudentGuard>
+    <p className="p-8 text-center text-slate-500">Redirection en cours…</p>
   );
 }

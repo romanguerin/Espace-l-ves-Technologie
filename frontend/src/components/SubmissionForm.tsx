@@ -4,9 +4,10 @@ import { useEffect, useState, type FormEvent, type ChangeEvent } from "react";
 import { useStudentSession } from "@/context/StudentSessionContext";
 import {
   getDeadlinesForClass,
+  getStudentsByClass,
   submitAssignment,
 } from "@/lib/firestore";
-import type { Deadline } from "@/types";
+import type { Deadline, Student } from "@/types";
 import SuccessMessage from "./SuccessMessage";
 
 const ACCEPTED_TYPES = [
@@ -20,13 +21,16 @@ const ACCEPTED_TYPES = [
   "application/octet-stream",
 ];
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 Mo
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 export default function SubmissionForm() {
   const { session } = useStudentSession();
+  const [students, setStudents] = useState<Student[]>([]);
   const [deadlines, setDeadlines] = useState<Deadline[]>([]);
   const [deadlineId, setDeadlineId] = useState("");
   const [assignmentTitle, setAssignmentTitle] = useState("");
+  const [coStudent2, setCoStudent2] = useState("");
+  const [coStudent3, setCoStudent3] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -38,6 +42,7 @@ export default function SubmissionForm() {
       const upcoming = items.filter((d) => new Date(d.dueDate) >= new Date());
       setDeadlines(upcoming);
     });
+    getStudentsByClass(session.classId).then(setStudents);
   }, [session]);
 
   useEffect(() => {
@@ -45,6 +50,12 @@ export default function SubmissionForm() {
     const selected = deadlines.find((d) => d.id === deadlineId);
     if (selected) setAssignmentTitle(selected.title);
   }, [deadlineId, deadlines]);
+
+  const otherStudents = students.filter((s) => s.id !== session?.studentId);
+
+  const availableForThird = otherStudents.filter(
+    (s) => s.id !== coStudent2,
+  );
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     setError("");
@@ -77,21 +88,30 @@ export default function SubmissionForm() {
       setError("Veuillez sélectionner un fichier à envoyer.");
       return;
     }
+    if (coStudent2 && coStudent3 && coStudent2 === coStudent3) {
+      setError("Les élèves du groupe doivent être différents.");
+      return;
+    }
 
     setLoading(true);
     try {
       const selectedDeadline = deadlines.find((d) => d.id === deadlineId);
+      const additionalStudentIds = [coStudent2, coStudent3].filter(Boolean);
+
       await submitAssignment({
         session,
         assignmentTitle: assignmentTitle.trim(),
         deadlineId: deadlineId || undefined,
         courseId: selectedDeadline?.courseId,
         file,
+        additionalStudentIds,
       });
       setSuccess(true);
       setFile(null);
       setDeadlineId("");
       setAssignmentTitle("");
+      setCoStudent2("");
+      setCoStudent3("");
     } catch (err) {
       setError(
         err instanceof Error
@@ -124,9 +144,67 @@ export default function SubmissionForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="rounded-lg bg-slate-50 p-4">
-        <p className="text-sm text-slate-600">Élève connecté</p>
+        <p className="text-sm text-slate-600">Élève principal</p>
         <p className="font-medium text-slate-900">{session.studentName}</p>
         <p className="text-sm text-slate-500">{session.className}</p>
+      </div>
+
+      <div className="rounded-lg border border-slate-200 bg-white p-4">
+        <p className="text-sm font-medium text-slate-700">
+          Travail de groupe (optionnel)
+        </p>
+        <p className="mt-1 text-xs text-slate-500">
+          Ajoutez jusqu&apos;à 2 autres élèves si vous rendez le travail à
+          plusieurs.
+        </p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="coStudent2"
+              className="mb-1 block text-xs text-slate-600"
+            >
+              2ᵉ élève
+            </label>
+            <select
+              id="coStudent2"
+              value={coStudent2}
+              onChange={(e) => {
+                setCoStudent2(e.target.value);
+                if (e.target.value === coStudent3) setCoStudent3("");
+              }}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-tech-500 focus:outline-none focus:ring-1 focus:ring-tech-500"
+            >
+              <option value="">— Aucun —</option>
+              {otherStudents.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.firstName} {s.lastName}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label
+              htmlFor="coStudent3"
+              className="mb-1 block text-xs text-slate-600"
+            >
+              3ᵉ élève
+            </label>
+            <select
+              id="coStudent3"
+              value={coStudent3}
+              onChange={(e) => setCoStudent3(e.target.value)}
+              disabled={!coStudent2}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-tech-500 focus:outline-none focus:ring-1 focus:ring-tech-500 disabled:bg-slate-100"
+            >
+              <option value="">— Aucun —</option>
+              {availableForThird.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.firstName} {s.lastName}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
       </div>
 
       {deadlines.length > 0 && (
@@ -188,7 +266,7 @@ export default function SubmissionForm() {
           required
         />
         <p className="mt-1 text-xs text-slate-500">
-          Formats acceptés : PDF, images, code, ZIP — 10 Mo maximum
+          Formats acceptés : PDF, images, code, archive ZIP — 10 Mo maximum
         </p>
         {file && (
           <p className="mt-2 text-sm text-slate-700">
@@ -207,7 +285,7 @@ export default function SubmissionForm() {
         disabled={loading}
         className="w-full rounded-lg bg-tech-600 px-4 py-3 text-sm font-semibold text-white hover:bg-tech-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
       >
-        {loading ? "Envoi en cours…" : "Envoyer mon travail"}
+        {loading ? "Envoi en cours…" : "Envoyer le travail"}
       </button>
     </form>
   );

@@ -51,7 +51,7 @@ export default function DeadlineCard({ deadline, compact }: DeadlineCardProps) {
           </p>
         </div>
         {deadline.source === "ical" && (
-          <span className="shrink-0 text-xs text-slate-400">iCal</span>
+          <span className="shrink-0 text-xs text-slate-400">Calendrier</span>
         )}
       </div>
     </div>

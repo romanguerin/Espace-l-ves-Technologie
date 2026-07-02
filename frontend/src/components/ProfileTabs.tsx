@@ -97,6 +97,11 @@ export default function ProfileTabs() {
                           {" · "}
                           {sub.schoolYear}
                         </p>
+                        {sub.studentIds.length > 1 && (
+                          <p className="mt-1 text-xs text-slate-500">
+                            Groupe : {sub.studentNames}
+                          </p>
+                        )}
                       </div>
                       <div className="flex items-center gap-2">
                         {sub.onTime && (

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useStudentSession } from "@/context/StudentSessionContext";
+import { useStudentView } from "@/context/StudentViewContext";
 import {
   getCoursesForClass,
   getUpcomingDeadlines,
@@ -10,10 +11,13 @@ import {
 import { isDemoMode } from "@/lib/firebase";
 import CourseCard from "@/components/CourseCard";
 import DeadlineCard from "@/components/DeadlineCard";
+import SubmissionForm from "@/components/SubmissionForm";
+import ProfileTabs from "@/components/ProfileTabs";
 import type { Course, Deadline } from "@/types";
 
 export default function HomePage() {
   const { session } = useStudentSession();
+  const { view, setView } = useStudentView();
   const [courses, setCourses] = useState<Course[]>([]);
   const [deadlines, setDeadlines] = useState<Deadline[]>([]);
   const [loading, setLoading] = useState(false);
@@ -37,6 +41,39 @@ export default function HomePage() {
 
   const now = new Date();
 
+  if (session && view === "soumettre") {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-8">
+        <h1 className="mb-2 text-2xl font-bold text-slate-900">
+          Soumettre un travail
+        </h1>
+        <p className="mb-8 text-sm text-slate-600">
+          Envoyez votre fichier. Vous pouvez ajouter jusqu&apos;à 2 camarades
+          pour un travail de groupe.
+        </p>
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <SubmissionForm />
+        </div>
+      </div>
+    );
+  }
+
+  if (session && view === "profil") {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-8">
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold text-slate-900">Mon profil</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            {session.studentName} — {session.className}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <ProfileTabs />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
       <section className="mb-10 rounded-2xl bg-gradient-to-br from-tech-600 to-tech-700 px-6 py-10 text-white shadow-lg sm:px-10">
@@ -49,12 +86,22 @@ export default function HomePage() {
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           {session ? (
-            <Link
-              href="/soumettre"
-              className="rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-tech-700 hover:bg-tech-50"
-            >
-              Soumettre un travail
-            </Link>
+            <>
+              <button
+                type="button"
+                onClick={() => setView("soumettre")}
+                className="rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-tech-700 hover:bg-tech-50"
+              >
+                Soumettre un travail
+              </button>
+              <button
+                type="button"
+                onClick={() => setView("profil")}
+                className="rounded-lg border border-white/40 px-5 py-2.5 text-sm font-medium text-white hover:bg-white/10"
+              >
+                Mon profil
+              </button>
+            </>
           ) : (
             <Link
               href="/connexion"
@@ -63,37 +110,41 @@ export default function HomePage() {
               Se connecter
             </Link>
           )}
-          {session && (
-            <Link
-              href="/profil"
-              className="rounded-lg border border-white/40 px-5 py-2.5 text-sm font-medium text-white hover:bg-white/10"
-            >
-              Mon profil
-            </Link>
-          )}
         </div>
         {demo && (
-          <p className="mt-4 text-sm text-tech-100">
-            Mode démo actif — code classe :{" "}
-            <code className="rounded bg-white/20 px-2 py-0.5">TECHNO-5A-2026</code>
-          </p>
+          <div className="mt-4 space-y-1 text-sm text-tech-100">
+            <p>
+              <strong>Mode démo élève</strong> — code classe :{" "}
+              <code className="rounded bg-white/20 px-2 py-0.5">
+                TECHNO-5A-2026
+              </code>
+            </p>
+            <p>
+              <strong>Mode démo professeur</strong> —{" "}
+              <Link href="/admin" className="underline hover:text-white">
+                Espace prof
+              </Link>{" "}
+              → code :{" "}
+              <code className="rounded bg-white/20 px-2 py-0.5">
+                admin-demo
+              </code>
+            </p>
+          </div>
         )}
       </section>
 
       {session && (
         <p className="mb-6 text-sm text-slate-600">
-          Bonjour <strong>{session.studentName}</strong> —{" "}
-          {session.className} ({session.schoolYear})
+          Bonjour <strong>{session.studentName}</strong> — {session.className}{" "}
+          ({session.schoolYear})
         </p>
       )}
 
       <div className="grid gap-8 lg:grid-cols-2">
         <section>
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-xl font-semibold text-slate-900">
-              Prochaines échéances
-            </h2>
-          </div>
+          <h2 className="mb-4 text-xl font-semibold text-slate-900">
+            Prochaines échéances
+          </h2>
           {loading ? (
             <p className="text-sm text-slate-500">Chargement…</p>
           ) : deadlines.length === 0 ? (

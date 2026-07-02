@@ -48,6 +48,8 @@ export interface Submission {
   id: string;
   studentId: string;
   studentName: string;
+  studentIds: string[];
+  studentNames: string;
   classId: string;
   courseId?: string;
   deadlineId?: string;

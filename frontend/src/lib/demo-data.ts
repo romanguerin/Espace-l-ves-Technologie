@@ -80,6 +80,8 @@ export const DEMO_SUBMISSIONS: Submission[] = [
     id: "sub1",
     studentId: "s1",
     studentName: "Léa Martin",
+    studentIds: ["s1"],
+    studentNames: "Léa Martin",
     classId: "demo-5a",
     courseId: "c1",
     deadlineId: "d1",
