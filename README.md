@@ -53,15 +53,21 @@ npm run dev
 
 ---
 
-## Déploiement en production
+## Déploiement en production (Vercel + Firebase)
 
-Voir le guide détaillé : [docs/deployment.md](docs/deployment.md)
+**Guide complet : [docs/vercel-firebase-setup.md](docs/vercel-firebase-setup.md)**
 
-Résumé :
+Résumé en 4 étapes :
+
 1. Créer un projet Firebase (Firestore + Storage + Auth)
-2. Déployer les règles : `cd backend && firebase deploy`
-3. Configurer `frontend/.env.local` avec les clés Firebase
-4. Déployer sur Vercel (dossier racine : `frontend`)
+2. `firebase deploy` depuis `/backend` (règles de sécurité)
+3. `npm run seed` pour créer la classe et les élèves
+4. Importer le dépôt sur [vercel.com/new](https://vercel.com/new) + ajouter les 7 variables d'environnement
+
+| Variable | Où la trouver |
+|----------|---------------|
+| `NEXT_PUBLIC_FIREBASE_*` (×6) | Firebase → Paramètres → App Web |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Firebase → Comptes de service → Clé privée |
 
 ---
 

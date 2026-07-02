@@ -25,7 +25,7 @@ export default function ProfileTabs() {
     if (!session) return;
     setLoading(true);
     Promise.all([
-      getSubmissionsByStudent(session.studentId),
+      getSubmissionsByStudent(session.studentId, session.classCode),
       getUpcomingDeadlines(session.classId),
       getVisibleCourses(session.classId),
     ])

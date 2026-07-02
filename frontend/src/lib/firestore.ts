@@ -210,11 +210,20 @@ export async function getUpcomingDeadlines(classId: string): Promise<Deadline[]>
 
 export async function getSubmissionsByStudent(
   studentId: string,
+  classCode?: string,
 ): Promise<Submission[]> {
   if (isDemoMode()) {
     return DEMO_SUBMISSIONS.filter(
       (s) => s.studentIds.includes(studentId) || s.studentId === studentId,
     );
+  }
+
+  if (typeof window !== "undefined" && classCode) {
+    const params = new URLSearchParams({ studentId, classCode });
+    const res = await fetch(`/api/student/submissions?${params}`);
+    if (!res.ok) return [];
+    const data = (await res.json()) as Submission[];
+    return data;
   }
 
   const db = getFirebaseDb();

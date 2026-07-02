@@ -1,17 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  collection,
-  doc,
-  setDoc,
-  getDocs,
-  query,
-  where,
-} from "firebase/firestore";
-import { getFirebaseDb, isDemoMode } from "@/lib/firebase";
+import { getAdminDb, verifyTeacherToken } from "@/lib/firebase-admin";
+import { isDemoMode } from "@/lib/firebase";
 import { fetchAndParseICal, icalEventsToDeadlines } from "@/lib/ical-parser";
 
 export async function POST(request: NextRequest) {
   try {
+    const authHeader = request.headers.get("authorization");
     const body = await request.json();
     const { icalUrl, classId, schoolYear } = body;
 
@@ -33,35 +27,40 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const db = getFirebaseDb();
+    const isTeacher = await verifyTeacherToken(authHeader);
+    if (!isTeacher) {
+      return NextResponse.json(
+        { error: "Connexion professeur requise." },
+        { status: 401 },
+      );
+    }
+
+    const db = getAdminDb();
     if (!db) {
       return NextResponse.json(
-        { error: "Firebase non configuré." },
+        { error: "Backend Firebase non configuré. Ajoutez FIREBASE_SERVICE_ACCOUNT_JSON sur Vercel." },
         { status: 500 },
       );
     }
 
     let count = 0;
     for (const deadline of deadlines) {
-      const existing = await getDocs(
-        query(
-          collection(db, "deadlines"),
-          where("icalUid", "==", deadline.icalUid),
-          where("classId", "==", classId),
-        ),
-      );
+      const existing = await db
+        .collection("deadlines")
+        .where("icalUid", "==", deadline.icalUid)
+        .where("classId", "==", classId)
+        .limit(1)
+        .get();
 
-      const id =
-        existing.empty
-          ? `ical_${deadline.icalUid?.replace(/[^a-zA-Z0-9]/g, "_")}`
-          : existing.docs[0].id;
+      const id = existing.empty
+        ? `ical_${deadline.icalUid?.replace(/[^a-zA-Z0-9]/g, "_")}`
+        : existing.docs[0].id;
 
-      await setDoc(doc(db, "deadlines", id), deadline, { merge: true });
+      await db.collection("deadlines").doc(id).set(deadline, { merge: true });
       count++;
     }
 
-    await setDoc(
-      doc(db, "settings", "global"),
+    await db.collection("settings").doc("global").set(
       { icalUrl, lastIcalSync: new Date().toISOString() },
       { merge: true },
     );
@@ -69,7 +68,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ count, message: "Synchronisation terminée." });
   } catch (err) {
     const message =
-      err instanceof Error ? err.message : "Erreur de synchronisation iCal.";
+      err instanceof Error ? err.message : "Erreur de synchronisation.";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

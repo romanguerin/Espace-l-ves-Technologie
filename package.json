@@ -1,0 +1,15 @@
+{
+  "name": "espace-eleves-technologie",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "start": "npm --prefix frontend run start",
+    "lint": "npm --prefix frontend run lint",
+    "seed": "node scripts/seed-firestore.mjs",
+    "deploy:rules": "cd backend && firebase deploy --only firestore:rules,firestore:indexes,storage"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.4.0"
+  }
+}

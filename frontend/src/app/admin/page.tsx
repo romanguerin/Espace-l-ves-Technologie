@@ -118,13 +118,22 @@ export default function AdminPage() {
     setMessage("");
     setError("");
     if (!icalUrl) {
-      setError("Veuillez saisir une URL iCal.");
+      setError("Veuillez saisir une URL de calendrier.");
       return;
     }
     try {
+      const auth = getFirebaseAuth();
+      const token =
+        auth?.currentUser ? await auth.currentUser.getIdToken() : null;
+
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (token) headers.Authorization = `Bearer ${token}`;
+
       const res = await fetch("/api/ical/sync", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           icalUrl,
           classId: selectedClassId,
@@ -135,7 +144,7 @@ export default function AdminPage() {
       if (!res.ok) throw new Error(data.error || "Erreur de synchronisation");
       setMessage(`${data.count} échéance(s) synchronisée(s).`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erreur iCal.");
+      setError(err instanceof Error ? err.message : "Erreur de calendrier.");
     }
   };
 
